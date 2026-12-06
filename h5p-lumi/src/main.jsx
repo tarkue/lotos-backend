@@ -133,6 +133,7 @@ async function start() {
       body: JSON.stringify({ parentOrigin }),
     });
     const element = document.getElementById("root");
+    element.dataset.scope = session.scope;
     const resize = new ResizeObserver(([entry]) => {
       const height = entry.borderBoxSize[0]?.blockSize ?? element.offsetHeight;
       if (height > 0)
