@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     ]
 
     CODE_RUNNER_URL: str | None = None
+    H5P_LUMI_SECRET: str = ""
 
     # AI Service (DeepSeek через LiteLLM)
     # Timeweb Cloud AI (OpenAI-compatible)

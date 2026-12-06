@@ -1,0 +1,17 @@
+$kind: http-request
+name: exchange-editor-ticket
+order: 5000
+url: '{{lumiApi}}/api/session'
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: '{{lumiEditorTicket}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Ответ соответствует контракту", () => {
+        pm.expect(pm.response.json().scope).to.eql("edit");
+      });

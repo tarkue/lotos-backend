@@ -1,5 +1,6 @@
 const exercise = new URLSearchParams(location.search).get("id") || "";
-const authored = new URLSearchParams(location.hash.slice(1)).get("activity");
+const frameOptions = new URLSearchParams(location.hash.slice(1));
+const authored = frameOptions.get("activity");
 const statusText = document.getElementById("status");
 
 const trueFalseTemplate = "/activities/true-false";
@@ -94,6 +95,15 @@ async function play() {
       ? "Не удалось загрузить упражнение. Проверьте, что оно опубликовано."
       : "Не удалось открыть упражнение «Верно / неверно». Проверьте настройку шаблона H5P.";
   }
+}
+
+const playerShell = document.getElementById("player");
+const parentOrigin = frameOptions.get("parentOrigin");
+if (window.parent !== window && /^https?:\/\/[^/?#]+$/.test(parentOrigin ?? "")) {
+  new ResizeObserver(() => {
+    const height = playerShell.offsetHeight;
+    if (height > 0) window.parent.postMessage({ type: "lotos:h5p:height", height }, parentOrigin);
+  }).observe(playerShell);
 }
 
 play();

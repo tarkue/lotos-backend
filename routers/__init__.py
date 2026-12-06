@@ -1,3 +1,4 @@
+from . import h5p
 from .document_requests import router as document_router
 from .auth import auth_route
 from .user import user_route
@@ -10,6 +11,7 @@ from .public import public_route
 
 routes = [
     document_router,
+    h5p.router,
     auth_route.auth_router,
     user_route.user_router,
     admin_route.admin_router,
