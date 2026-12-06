@@ -13,7 +13,9 @@ import svgSanitizerPackage from "@lumieducation/h5p-svg-sanitizer";
 const secret = process.env.H5P_LUMI_SECRET;
 if (!secret || secret.length < 32)
   throw new Error("Set H5P_LUMI_SECRET (at least 32 characters).");
-const parentOrigin = new URL(process.env.H5P_LOTOS_ORIGIN).origin;
+const parentOrigins = process.env.H5P_LOTOS_ORIGIN.split(",").map(
+  (value) => new URL(value.trim()).origin,
+);
 const root = resolve(process.env.H5P_DATA_DIR ?? "data");
 const assets = resolve(process.env.H5P_CORE_DIR ?? "core-assets");
 const configPath = join(root, "config.json");
@@ -91,7 +93,7 @@ app.disable("x-powered-by");
 app.use((req, res, next) => {
   res.set({
     "Cache-Control": "private, no-store",
-    "Content-Security-Policy": `frame-ancestors ${parentOrigin}`,
+    "Content-Security-Policy": `frame-ancestors ${parentOrigins.join(" ")}`,
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
   });
@@ -114,6 +116,8 @@ setInterval(() => {
 }, 60_000).unref();
 
 app.post("/api/session", (req, res) => {
+  const parentOrigin = req.body?.parentOrigin ?? parentOrigins[0];
+  if (!parentOrigins.includes(parentOrigin)) return res.sendStatus(403);
   const ticket = req.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1];
   let claim;
   try {

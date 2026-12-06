@@ -26,6 +26,7 @@ class HomeworkAssignment(Base):
     )
     description: Mapped[str] = mapped_column(Text, nullable=False)
     allowed_formats: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    h5p_activity: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     deadline: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=text("NOW()"), nullable=False

@@ -60,6 +60,7 @@ async def update_homework_description(
         data.description,
         current_teacher,
         db,
+        h5p_activity=data.h5p_activity,
     )
 
 

@@ -12,7 +12,7 @@ from helpers.files.files_helper import (
 )
 
 
-async def _normalize_material_positions(module_id: int, db: AsyncSession) -> None:
+async def _normalize_material_positions(module_id: int, db: AsyncSession, *, commit: bool = True) -> None:
     result = await db.execute(
         select(Material)
         .where(Material.module_id == module_id)
@@ -23,13 +23,15 @@ async def _normalize_material_positions(module_id: int, db: AsyncSession) -> Non
         if material.position != index:
             material.position = index
 
-    await db.commit()
+    if commit:
+        await db.commit()
 
 
 async def create_material(
     course_id: int, module_id: int,
     data: MaterialCreateRequest,
-    user: User, db: AsyncSession
+    user: User, db: AsyncSession,
+    *, commit: bool = True,
 ):
     await check_course_access(course_id, user, db)
     result = await db.execute(
@@ -55,10 +57,8 @@ async def create_material(
     )
 
     db.add(material)
-    await db.commit()
-    await db.refresh(material)
-
-    await _normalize_material_positions(module_id, db)
+    await db.flush()
+    await _normalize_material_positions(module_id, db, commit=commit)
 
     return material
 
