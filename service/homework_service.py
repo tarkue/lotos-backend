@@ -23,6 +23,7 @@ from helpers.students.access_helper import require_course_enrollment
 from service.file_service import save_file
 from service.code_homework_service import runtimes
 from schemas.code_homework import CodeHomework, PublicCodeHomework
+from schemas.homework import HomeworkH5pActivity
 
 
 async def create_homework_assignment(
@@ -30,6 +31,7 @@ async def create_homework_assignment(
     material_id: int, description: str,
     allowed_formats: List[HomeworkSubmissionFormat],
     deadline: datetime, user: User, db: AsyncSession, code_config: CodeHomework | None = None, commit: bool = True,
+    h5p_activity: HomeworkH5pActivity | None = None,
 ) -> HomeworkAssignment:
     await check_course_access(course_id, user, db)
     await get_material_for_context(course_id, module_id, material_id, db)
@@ -45,6 +47,7 @@ async def create_homework_assignment(
 
     assignment = HomeworkAssignment(
         code_config=code_config.model_dump() if code_config else None,
+        h5p_activity=h5p_activity.model_dump() if h5p_activity else None,
         course_id=course_id,
         module_id=module_id,
         material_id=material_id,
@@ -69,6 +72,8 @@ async def update_homework_description(
     description: str,
     user: User,
     db: AsyncSession,
+    *,
+    h5p_activity: HomeworkH5pActivity | None = None,
 ) -> HomeworkAssignment:
     await check_course_access(course_id, user, db)
     assignment = await db.scalar(
@@ -83,6 +88,11 @@ async def update_homework_description(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Homework not found"
         )
+    if assignment.h5p_activity is None:
+        if h5p_activity is not None or not description.strip():
+            raise HTTPException(422, "Для обычного задания нужно описание.")
+    elif h5p_activity is not None:
+        assignment.h5p_activity = h5p_activity.model_dump()
     assignment.description = description
     await db.commit()
     await db.refresh(assignment)
@@ -161,7 +171,7 @@ async def list_material_homework_for_student(
             serialized_submission = _serialize_submission(submission)
         else:
             current_status = (
-                HomeworkSubmissionStatus.overdue if assignment.deadline < now else None
+                HomeworkSubmissionStatus.overdue if not assignment.h5p_activity and assignment.deadline < now else None
             )
             can_resubmit = False
             serialized_submission = None
@@ -174,6 +184,7 @@ async def list_material_homework_for_student(
                 "material_id": assignment.material_id,
                 "created_by": assignment.created_by,
                 "description": assignment.description,
+                "h5p_activity": assignment.h5p_activity,
                 "code_config": PublicCodeHomework.model_validate(assignment.code_config) if assignment.code_config else None,
                 "allowed_formats": assignment.allowed_formats,
                 "deadline": assignment.deadline,
@@ -195,6 +206,9 @@ async def submit_homework(
     assignment = await get_assignment_with_context_for_student(
         course_id, module_id, material_id, assignment_id, user, db
     )
+
+    if assignment.h5p_activity:
+        raise HTTPException(400, "Ответ вводится внутри упражнения H5P.")
 
     normalized_text = (text_answer or "").strip()
     has_text = bool(normalized_text)

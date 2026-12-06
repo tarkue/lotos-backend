@@ -114,7 +114,9 @@ function Player({ session }) {
 }
 
 async function start() {
-  const ticket = new URLSearchParams(location.hash.slice(1)).get("ticket");
+  const frameOptions = new URLSearchParams(location.hash.slice(1));
+  const ticket = frameOptions.get("ticket");
+  const parentOrigin = frameOptions.get("parentOrigin");
   if (!ticket) {
     root.render(<p>Откройте упражнение из Лотоса.</p>);
     return;
@@ -124,7 +126,11 @@ async function start() {
   try {
     const session = await json("/api/session", {
       method: "POST",
-      headers: { Authorization: `Bearer ${ticket}` },
+      headers: {
+        Authorization: `Bearer ${ticket}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ parentOrigin }),
     });
     const element = document.getElementById("root");
     const resize = new ResizeObserver(([entry]) => {

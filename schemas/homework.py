@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional, List
-from pydantic import BaseModel, Field, field_serializer, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 from schemas.code_homework import CodeHomework, PublicCodeHomework, CaseResult
 from models.Enums import (
     HomeworkSubmissionFormat,
@@ -8,6 +8,11 @@ from models.Enums import (
 )
 from schemas.file import FileResponse
 from schemas.base import ORMModel, PaginationMeta
+
+
+class HomeworkH5pActivity(BaseModel):
+    id: str = Field(pattern=r"^[1-9][0-9]{0,9}$")
+    title: str = Field(default="", max_length=120)
 
 
 class HomeworkCreateRequest(BaseModel):
@@ -32,11 +37,23 @@ class CodeLessonCreate(HomeworkCreateRequest):
     code_config: CodeHomework
 
 
+class H5pHomeworkCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=255, pattern=r"\S")
+    position: int = Field(ge=1)
+    description: str = Field(default="", max_length=5000)
+    deadline: datetime
+    h5p_activity: HomeworkH5pActivity
+
+
 class HomeworkDescriptionUpdate(BaseModel):
-    description: str = Field(..., min_length=1, max_length=5000, pattern=r"\S")
+    description: str = Field(max_length=5000)
+    h5p_activity: HomeworkH5pActivity | None = None
 
 
 class HomeworkResponse(ORMModel):
+    h5p_activity: HomeworkH5pActivity | None = None
     code_config: PublicCodeHomework | None = None
     id: int
     course_id: int

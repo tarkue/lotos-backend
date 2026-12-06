@@ -14,7 +14,12 @@ from core.database import get_db
 from core.dependencies import get_current_teacher, get_current_user
 from helpers.students.access_helper import require_course_enrollment
 from models import HomeworkAssignment, User
+from models.Enums import MaterialType
+from schemas.course import MaterialCreateRequest
+from schemas.homework import H5pHomeworkCreate, HomeworkResponse
 from service.course_service import check_course_access
+from service.homework_service import create_homework_assignment
+from service.material_service import create_material
 
 router = APIRouter(prefix="/h5p", tags=["H5P"])
 ContentId = Annotated[str, StringConstraints(pattern=r"^[1-9][0-9]{0,9}$")]
@@ -74,6 +79,38 @@ def session_ticket(
     )
 
 
+@router.post("/courses/{course_id}/modules/{module_id}/homework", status_code=201)
+async def create_h5p_homework(
+    course_id: int,
+    module_id: int,
+    data: H5pHomeworkCreate,
+    user: Annotated[User, Depends(get_current_teacher)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> HomeworkResponse:
+    material = await create_material(
+        course_id,
+        module_id,
+        MaterialCreateRequest(
+            type=MaterialType.text, title=data.title, position=data.position
+        ),
+        user,
+        db,
+        commit=False,
+    )
+    assignment = await create_homework_assignment(
+        course_id=course_id,
+        module_id=module_id,
+        material_id=material.id,
+        description=data.description,
+        allowed_formats=[],
+        deadline=data.deadline,
+        user=user,
+        db=db,
+        h5p_activity=data.h5p_activity,
+    )
+    return HomeworkResponse.model_validate(assignment)
+
+
 @router.post("/courses/{course_id}/editor-session")
 async def editor_session(
     course_id: int,
@@ -102,12 +139,20 @@ async def player_session(
             raise
         await require_course_enrollment(course_id, user, db)
 
-    description = await db.scalar(
-        select(HomeworkAssignment.description).where(
+    assignment = await db.scalar(
+        select(HomeworkAssignment).where(
             HomeworkAssignment.id == homework_id,
             HomeworkAssignment.course_id == course_id,
         )
     )
-    if not description or not contains_activity(description, data.content_id):
+    if assignment is None:
+        raise HTTPException(404, "H5P exercise not found in this homework")
+    activity = assignment.h5p_activity
+    matches = (
+        activity.get("id") == data.content_id
+        if activity
+        else contains_activity(assignment.description, data.content_id)
+    )
+    if not matches:
         raise HTTPException(404, "H5P exercise not found in this homework")
     return session_ticket(response, user, course_id, "play", data.content_id)
