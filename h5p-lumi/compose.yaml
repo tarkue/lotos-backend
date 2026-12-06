@@ -1,0 +1,14 @@
+services:
+  lumi:
+    build: .
+    environment:
+      H5P_LUMI_SECRET: ${H5P_LUMI_SECRET:?Set the same key as in the Lotos API}
+      H5P_LOTOS_ORIGIN: ${H5P_LOTOS_ORIGIN:?Set the Lotos origin}
+    ports:
+      - "127.0.0.1:${H5P_LUMI_PORT:-18216}:8080"
+    volumes:
+      - h5p_data:/data
+    restart: unless-stopped
+
+volumes:
+  h5p_data:

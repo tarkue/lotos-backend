@@ -1,0 +1,20 @@
+$kind: http-request
+name: student-cannot-edit
+order: 2000
+url: '{{lotosApi}}/h5p/courses/{{courseId}}/editor-session'
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: '{{studentToken}}'
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {"content_id":null}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("HTTP 403", () => pm.response.to.have.status(403));

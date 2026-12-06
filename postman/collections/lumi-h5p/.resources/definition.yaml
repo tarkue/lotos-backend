@@ -1,0 +1,7 @@
+$kind: collection
+name: Lumi H5P
+description: Авторизация редактора и проигрывателя в курсе Лотоса.
+variables:
+  lotosApi: 'http://127.0.0.1:18211/api'
+  lumiApi: 'http://127.0.0.1:18216'
+  courseId: '1'

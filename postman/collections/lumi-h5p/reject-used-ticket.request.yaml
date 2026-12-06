@@ -1,0 +1,14 @@
+$kind: http-request
+name: reject-used-ticket
+order: 6000
+url: '{{lumiApi}}/api/session'
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: '{{lumiEditorTicket}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("HTTP 401", () => pm.response.to.have.status(401));

@@ -1,3 +1,4 @@
+from . import h5p
 from .auth import auth_route
 from .user import user_route
 from .admin import admin_route
@@ -8,6 +9,7 @@ from .AI import ai_route
 from .public import public_route
 
 routes = [
+    h5p.router,
     auth_route.auth_router,
     user_route.user_router,
     admin_route.admin_router,

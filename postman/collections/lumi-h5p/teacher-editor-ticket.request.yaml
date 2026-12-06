@@ -1,0 +1,24 @@
+$kind: http-request
+name: teacher-editor-ticket
+order: 1000
+url: '{{lotosApi}}/h5p/courses/{{courseId}}/editor-session'
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: '{{teacherToken}}'
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {"content_id":null}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Ответ соответствует контракту", () => {
+        pm.expect(pm.response.json().ticket).to.be.a("string");
+        pm.collectionVariables.set("lumiEditorTicket", pm.response.json().ticket);
+      });
